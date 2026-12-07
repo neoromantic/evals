@@ -22,7 +22,7 @@ Where they conflict, the project section wins.
 Use the project section's native commands for checks, offline tests and builds:
 
 - Bun: `bun run <script>` (`check`, or `lint` and `typecheck`; `test`, `test:e2e`, `build`).
-  `bun run format` formats; `check` fails on unformatted code and on lint errors.
+  `bun fmt` formats; `check` fails on unformatted code and on lint errors.
 - Python: the documented `uv run` / `uvx` commands, such as pytest, unittest and ruff.
 - Go: the documented `go` commands from `go.mod`. Do not add Bun wrappers for Python or Go.
 - Use Bun, uv or Go modules for installs. Use npm only for `npm publish` and `npm view`.
@@ -73,7 +73,7 @@ Use the project section's native commands for checks, offline tests and builds:
 - `AGENTS.md` is the canonical instruction file. `CLAUDE.md` contains only `@AGENTS.md`.
 - Files marked "managed by devkit" (this block, `SECURITY.md`, `CONTRIBUTING.md`, the PR
   template, `.gitleaks.toml`, `.github/zizmor.yml`, `renovate.json`, `lefthook.yml`, the
-  CI stub, `.oxfmtrc.jsonc`, the `.oxlintrc.devkit*.jsonc` configs and the usage telemetry
+  CI stub, the `.oxlintrc.devkit*.jsonc` configs and the usage telemetry
   clients) are synced from devkit. Change them there, not here.
 
 <!-- /devkit:agents -->
@@ -117,10 +117,10 @@ evals is in maintenance mode: bug fixes and dependency updates only, no new feat
   - Updates baselines only for matching eval tests.
 - `bun run test`
   - Runs framework and release tests (`bun test src/*.test.ts scripts/*.test.ts`).
-- `bun run format`
-  - Formats the repo with oxfmt (`.oxfmtrc.jsonc`; `.prettierignore` lists paths it leaves alone).
+- `bun fmt`
+  - Formats the repo (`[fmt]` in `bunfig.toml`; `.prettierignore` lists paths it leaves alone).
 - `bun run check`
-  - Runs `format:check`, `lint`, `typecheck` and `check:knip`; CI runs this.
+  - Runs `bun fmt --check`, `lint`, `typecheck` and `check:knip`; CI runs this.
 - `bun run lint`
   - Runs oxlint with the landmines rules (`.oxlintrc.json` extends `.oxlintrc.devkit.jsonc`).
 - `bun run typecheck`
