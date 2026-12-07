@@ -113,10 +113,7 @@ export interface BaselineFile {
   _aggregate: Record<string, BaselineMetric | number>;
   _suites?: BaselineSuites;
   [testName: string]:
-    | Record<string, BaselineMetric | number>
-    | BaselineMeta
-    | BaselineSuites
-    | undefined;
+    Record<string, BaselineMetric | number> | BaselineMeta | BaselineSuites | undefined;
 }
 
 export interface ComparisonResult {
