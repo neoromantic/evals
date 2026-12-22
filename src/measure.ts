@@ -27,7 +27,7 @@ export async function measure<T>(fn: (m: MeasureContext) => Promise<T>) {
   };
 
   let result: T;
-  let end = 0;
+  let end: number;
   try {
     result = await fn(ctx);
   } catch (err) {
