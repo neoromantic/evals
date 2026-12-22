@@ -710,7 +710,7 @@ bun run eval:select  # choose eval files interactively, then run them
 bun run eval:update  # run and update baselines
 bun run test         # unit/integration tests for framework
 bun fmt              # format the repo
-bun run check        # format check + oxlint + typecheck + Knip (unused files and dependencies)
+bun run check        # format check + bun lint + typecheck + Knip (unused files and dependencies)
 bun run build
 ```
 

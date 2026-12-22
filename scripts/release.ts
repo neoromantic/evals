@@ -130,7 +130,7 @@ async function main() {
     writeFileSync(readmePath, ensureTrailingNewline(draft.readmeContent));
   }
 
-  run("bun", ["fmt", "package.json", "CHANGELOG.md", "README.md"]);
+  run("bun", ["fmt", "--no-script", "package.json", "CHANGELOG.md", "README.md"]);
   run("bun", ["run", "typecheck"]);
   run("bun", ["run", "test"]);
   run("bun", ["run", "build"]);
@@ -620,33 +620,38 @@ function tryParseJson(value: string) {
   }
 }
 
-function validateReleasePlan(value: any) {
+function validateReleasePlan(value: unknown) {
+  const plan = value as Partial<Record<keyof ReleasePlanDraft, unknown>> | null;
+
   if (
-    !value ||
-    typeof value.releaseSummary !== "string" ||
-    !Array.isArray(value.highlights) ||
-    typeof value.changelogSection !== "string" ||
-    (value.readmeAction !== "unchanged" && value.readmeAction !== "replace") ||
-    typeof value.readmeSummary !== "string"
+    !plan ||
+    typeof plan.releaseSummary !== "string" ||
+    !Array.isArray(plan.highlights) ||
+    typeof plan.changelogSection !== "string" ||
+    (plan.readmeAction !== "unchanged" && plan.readmeAction !== "replace") ||
+    typeof plan.readmeSummary !== "string"
   ) {
     throw new Error(`Invalid release draft payload: ${JSON.stringify(value, null, 2)}`);
   }
 
-  return {
-    releaseSummary: value.releaseSummary,
-    highlights: value.highlights.map((item: unknown) => String(item)),
-    changelogSection: ensureTrailingNewline(value.changelogSection.trim()),
-    readmeAction: value.readmeAction,
-    readmeSummary: value.readmeSummary,
+  const draft: ReleasePlanDraft = {
+    releaseSummary: plan.releaseSummary,
+    highlights: plan.highlights.map((item: unknown) => String(item)),
+    changelogSection: ensureTrailingNewline(plan.changelogSection.trim()),
+    readmeAction: plan.readmeAction,
+    readmeSummary: plan.readmeSummary,
   };
+  return draft;
 }
 
-function validateReadmeRewrite(value: any) {
-  if (!value || typeof value.readmeContent !== "string" || !value.readmeContent.trim()) {
+function validateReadmeRewrite(value: unknown) {
+  const rewrite = value as { readmeContent?: unknown } | null;
+
+  if (!rewrite || typeof rewrite.readmeContent !== "string" || !rewrite.readmeContent.trim()) {
     throw new Error(`Invalid README rewrite payload: ${JSON.stringify(value, null, 2)}`);
   }
 
-  return ensureTrailingNewline(value.readmeContent.trim());
+  return ensureTrailingNewline(rewrite.readmeContent.trim());
 }
 
 function printPlan(input: {

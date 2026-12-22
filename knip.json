@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "include": ["files", "dependencies", "devDependencies", "unlisted", "unresolved", "binaries"],
-  "entry": ["examples/*.eval.ts"]
+  "entry": ["examples/*.eval.ts"],
+  "ignoreDependencies": ["@interfere/landmines"]
 }

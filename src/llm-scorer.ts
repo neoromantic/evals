@@ -1,3 +1,4 @@
+import type { LanguageModel } from "ai";
 import type { Scorer, ScorerInput } from "./types";
 
 interface LLMJudgeScorerOpts<TInput = string, TOutput = string, TExpected = TOutput> {
@@ -80,7 +81,7 @@ export function wrapAutoeval(opts: WrapAutoevalOpts) {
 }
 
 interface SemanticMatchOpts {
-  model: any;
+  model: LanguageModel;
   threshold?: number;
 }
 
@@ -121,7 +122,7 @@ export function SemanticMatch(opts: SemanticMatchOpts) {
 }
 
 interface MatchesIntentOpts {
-  model: any;
+  model: LanguageModel;
   intent: string;
 }
 
@@ -155,7 +156,7 @@ export function MatchesIntent(opts: MatchesIntentOpts) {
 }
 
 interface SemanticContainsOpts {
-  model: any;
+  model: LanguageModel;
   concepts: string[];
 }
 

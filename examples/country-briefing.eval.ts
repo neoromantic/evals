@@ -24,7 +24,7 @@ const FactualityScorer = createLLMJudgeScorer<string, string, BriefingExpected>(
     });
 
     const rawScore = result.score ?? 0;
-    const choice = (result.metadata as any)?.choice as string | undefined;
+    const choice = result.metadata?.choice;
     const consistentSuperset = choice === "B";
     const score = consistentSuperset ? 1 : rawScore;
 

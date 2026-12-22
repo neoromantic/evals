@@ -32,6 +32,8 @@ jobs:
     uses: neoromantic/devkit/.github/workflows/hygiene.yml@v1
     permissions:
       contents: read
+    with:
+      toolchain: true
 
   # The one required check for the branch ruleset. It is named exactly "ci".
   ci:

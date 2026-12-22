@@ -35,6 +35,9 @@ Use the project section's native commands for checks, offline tests and builds:
   callers that don't exist. Published interfaces change only as the release procedure allows.
 - No helpers or abstractions for logic with a single caller. More in the
   [code patterns standard](https://github.com/neoromantic/devkit/blob/main/docs/standards/code-patterns.md).
+- Where a `package.json` has a `mirrors` script, run `bun run mirrors` after committing a
+  TypeScript change: import each repeat it prints from its `source`, or keep the copy and say why
+  in the pull request ([Coherence](https://github.com/neoromantic/devkit/blob/main/docs/standards/coherence.md)).
 
 ### Definition of done
 
@@ -46,7 +49,7 @@ Use the project section's native commands for checks, offline tests and builds:
 - No new warnings, no commented-out code, no stray debug output.
 - JS and TS follow the [lint and format standard](https://github.com/neoromantic/devkit/blob/main/docs/standards/lint-format.md):
   no prose comments (rationale goes in the PR), tests beside their code, no mocks of the code
-  under test, no fixed sleeps or retries. Fix the code; exceptions go in `.oxlintrc.json`.
+  under test, no fixed sleeps or retries. Fix the code; exceptions go in `bunfig.toml`.
 - A test names the behaviour it protects and fails on a believable bug. Strengthen the test that
   owns a contract instead of adding another; delete tests that repeat one or restate the code.
   Tests run in parallel workers, each with its own temp dir, port, database and environment
@@ -73,7 +76,7 @@ Use the project section's native commands for checks, offline tests and builds:
 - `AGENTS.md` is the canonical instruction file. `CLAUDE.md` contains only `@AGENTS.md`.
 - Files marked "managed by devkit" (this block, `SECURITY.md`, `CONTRIBUTING.md`, the PR
   template, `.gitleaks.toml`, `.github/zizmor.yml`, `renovate.json`, `lefthook.yml`, the
-  CI stub, the `.oxlintrc.devkit*.jsonc` configs and the usage telemetry
+  CI stub, the `devkit:lint` block in `bunfig.toml` and the usage telemetry
   clients) are synced from devkit. Change them there, not here.
 
 <!-- /devkit:agents -->
@@ -120,9 +123,9 @@ evals is in maintenance mode: bug fixes and dependency updates only, no new feat
 - `bun fmt`
   - Formats the repo (`[fmt]` in `bunfig.toml`; `.prettierignore` lists paths it leaves alone).
 - `bun run check`
-  - Runs `bun fmt --check`, `lint`, `typecheck` and `check:knip`; CI runs this.
+  - Runs `bun fmt --no-script --check`, `lint`, `typecheck` and `check:knip`; CI runs this.
 - `bun run lint`
-  - Runs oxlint with the landmines rules (`.oxlintrc.json` extends `.oxlintrc.devkit.jsonc`).
+  - Runs `bun lint` with the landmines rules (settings and exceptions in `bunfig.toml`).
 - `bun run typecheck`
   - Runs TypeScript checks (`tsc --noEmit`).
 - `bun run check:knip`

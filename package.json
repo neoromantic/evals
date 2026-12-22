@@ -51,9 +51,9 @@
     "eval:select": "bun src/run.ts select",
     "eval:update": "UPDATE_BASELINE=1 bun src/run.ts",
     "test": "bun test src/*.test.ts scripts/*.test.ts",
-    "check": "bun fmt --check && bun run lint && bun run typecheck && bun run check:knip",
-    "check:knip": "knip",
-    "lint": "oxlint --deny-warnings",
+    "check": "bun fmt --no-script --check && bun run lint && bun run typecheck && bun run check:knip",
+    "check:knip": "bun --bun knip",
+    "lint": "bun lint --no-script --threads=4 --deny-warnings",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist .turbo *.tsbuildinfo",
     "prepack": "bun run build",
@@ -67,12 +67,11 @@
   },
   "devDependencies": {
     "@interfere/landmines": "0.1.0",
-    "@types/bun": "^1.3.10",
+    "@types/bun": "^1.5.0",
     "@types/react": "^19.2.14",
     "ai": "^6.0.116",
     "autoevals": "^0.0.132",
     "knip": "6.45.1",
-    "oxlint": "1.94.0",
     "typescript": "^5.9.3",
     "zod": "^4.3.6"
   },
@@ -80,5 +79,14 @@
     "ai": ">=6",
     "zod": "^3.25.76 || ^4.1.8"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.5.0",
+  "packageExtensions": {
+    "@interfere/landmines": {
+      "peerDependenciesMeta": {
+        "oxlint": {
+          "optional": true
+        }
+      }
+    }
+  }
 }

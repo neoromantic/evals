@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import type { LanguageModel, LanguageModelMiddleware } from "ai";
 import { collector } from "./collector";
 import type { TraceEntry } from "./types";
 
@@ -6,7 +7,7 @@ const traceStorage = new AsyncLocalStorage<TraceEntry[]>();
 
 function tokenCount(v: unknown) {
   if (typeof v === "number") return v;
-  if (v && typeof v === "object" && "total" in v) return (v as any).total;
+  if (v && typeof v === "object" && "total" in v) return v.total as number;
   return 0;
 }
 
@@ -24,7 +25,7 @@ export function reportTrace(entry: TraceEntry) {
   }
 }
 
-export function traceModel(model: any) {
+export function traceModel(model: LanguageModel) {
   if (process.env.EVAL_TRACE !== "1" && !process.env.EVAL_FILES) {
     return model;
   }
@@ -35,16 +36,20 @@ export function traceModel(model: any) {
     return wrapLanguageModel({
       model,
       middleware: {
-        wrapGenerate: async ({ doGenerate, params }: any) => {
+        wrapGenerate: async ({ doGenerate, params }) => {
           const start = performance.now();
           const result = await doGenerate();
           const end = performance.now();
+          const { text, toolCalls } = result as typeof result & {
+            text?: unknown;
+            toolCalls?: unknown;
+          };
 
           reportTrace({
             start,
             end,
             input: params.prompt,
-            output: result.text ?? result.toolCalls,
+            output: text ?? toolCalls,
             usage: result.usage
               ? {
                   inputTokens: tokenCount(result.usage.inputTokens),
@@ -55,7 +60,7 @@ export function traceModel(model: any) {
 
           return result;
         },
-        wrapStream: async ({ doStream, params }: any) => {
+        wrapStream: async ({ doStream, params }) => {
           const start = performance.now();
           const { stream, ...rest } = await doStream();
 
@@ -92,7 +97,7 @@ export function traceModel(model: any) {
             ...rest,
           };
         },
-      },
+      } satisfies Omit<LanguageModelMiddleware, "specificationVersion">,
     });
   } catch {
     return model;
