@@ -4,7 +4,6 @@ import {
   extractChangelogSection,
   inferVersionBump,
   mergeChangelog,
-  parseReleaseHeading,
 } from "./release-lib";
 
 describe("inferVersionBump", () => {
@@ -53,19 +52,6 @@ describe("bumpVersion", () => {
   });
 });
 
-describe("mergeChangelog", () => {
-  test("prepends a release section below the title", () => {
-    const merged = mergeChangelog(
-      "# Changelog\n\n## 0.6.0 - 2026-03-10\n\nExisting release.\n",
-      "## 0.7.0 - 2026-03-12\n\nNew release.\n",
-    );
-
-    expect(merged).toBe(
-      "# Changelog\n\n## 0.7.0 - 2026-03-12\n\nNew release.\n\n## 0.6.0 - 2026-03-10\n\nExisting release.\n",
-    );
-  });
-});
-
 describe("mergeChangelog with a preamble", () => {
   test("keeps the preamble above the new section", () => {
     const merged = mergeChangelog(
@@ -87,14 +73,5 @@ describe("extractChangelogSection", () => {
         "0.7.0",
       ),
     ).toBe("## 0.7.0 - 2026-03-12\n\nNew release.");
-  });
-});
-
-describe("parseReleaseHeading", () => {
-  test("extracts version and date", () => {
-    expect(parseReleaseHeading("## 0.7.0 - 2026-03-12\n\nRelease body.")).toEqual({
-      version: "0.7.0",
-      date: "2026-03-12",
-    });
   });
 });

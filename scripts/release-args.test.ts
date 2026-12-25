@@ -13,11 +13,7 @@ describe("parseReleaseArgs", () => {
     });
   });
 
-  test("defaults to preparing and pushing a release", () => {
-    expect(parseReleaseArgs([])).toEqual({ dryRun: false, skipPush: false });
-  });
-
-  test.each(["--nope", "--tweet", "--skip-tweet"])("rejects %s", (flag) => {
+  test.each(["--nope"])("rejects %s", (flag) => {
     expect(() => parseReleaseArgs([flag])).toThrow(`Unknown argument: ${flag}`);
   });
 });

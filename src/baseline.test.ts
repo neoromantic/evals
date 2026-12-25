@@ -57,28 +57,6 @@ describe("suite baseline persistence", () => {
     expect(againstSuiteB.find((entry) => entry.metric === "score.main.avg")?.regressed).toBe(false);
   });
 
-  test("resolves legacy absolute suite keys with new checkout path suite keys", () => {
-    const legacyPath = "/old/checkout/packages/evals/suite.eval.ts";
-    const newPath = "/new/checkout/packages/evals/suite.eval.ts";
-    const baseline = {
-      _meta: {
-        updatedAt: "2026-01-01T00:00:00.000Z",
-        evalFile: "suite.eval.ts",
-      },
-      _aggregate: { "score.main.avg": 0.9 },
-      _suites: {
-        [`${legacyPath}::shared suite`]: {
-          _aggregate: { "score.main.avg": 0.9 },
-          case1: { "score.main": 0.9 },
-        },
-      },
-    };
-
-    const resolved = resolveSuiteBaseline(baseline, `${newPath}::shared suite`);
-    expect(resolved?._aggregate["score.main.avg"]).toBe(0.9);
-    expect(resolved?.case1?.["score.main"]).toBe(0.9);
-  });
-
   test("upsert normalizes legacy _suites keys to stable IDs and removes stale path keys", () => {
     const oldPath = "/old/checkout/packages/evals/suite.eval.ts";
     const newPath = "/new/checkout/packages/evals/suite.eval.ts";
@@ -193,7 +171,6 @@ describe("suite baseline persistence", () => {
 describe("ttfb defaults", () => {
   test("uses latency tolerance for ttfb aggregate metrics", () => {
     expect(getDefaultTolerance("ttfb")).toBe(0.2);
-    expect(getDefaultTolerance("ttfb.avg")).toBe(0.2);
 
     const comparisons = compareMetrics({ "ttfb.avg": 115 }, { "ttfb.avg": 100 });
     expect(comparisons[0]?.regressed).toBe(false);

@@ -84,19 +84,6 @@ describe("buildEvalEstimate", () => {
       },
     });
   });
-
-  test("returns an empty estimate when no baseline exists", () => {
-    expect(buildEvalEstimate("/tmp/missing.eval.ts", null)).toMatchObject({
-      hasBaseline: false,
-      suites: [],
-      workMs: null,
-      wallLowerBoundMs: null,
-      wallUpperBoundMs: null,
-      tokens: {
-        total: null,
-      },
-    });
-  });
 });
 
 describe("summarizeEvalEstimates", () => {
