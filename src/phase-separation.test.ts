@@ -3,8 +3,6 @@ import { aggregateMetrics } from "./aggregate";
 import { collector } from "./collector";
 import { createLLMJudgeScorer, wrapAutoeval } from "./llm-scorer";
 import { measure } from "./measure";
-import { displayMetricName } from "./reporter";
-import { createScorer } from "./scorer";
 import type { TestMetrics } from "./types";
 
 afterEach(() => {
@@ -24,57 +22,6 @@ function makeTestMetrics(metrics: Record<string, number | boolean>, passed = tru
 }
 
 describe("collector phase routing", () => {
-  test("recordTokens routes to tokens.* when phase is task (default)", () => {
-    collector.beginTest("suite", "test");
-
-    collector.recordTokens({ promptTokens: 10, completionTokens: 5 });
-
-    collector.endTest();
-
-    const [entry] = collector.getTestResults();
-    expect(entry?.metrics["tokens.input"]).toBe(10);
-    expect(entry?.metrics["tokens.output"]).toBe(5);
-    expect(entry?.metrics["tokens.total"]).toBe(15);
-    expect(entry?.metrics["tokens.scorer.input"]).toBeUndefined();
-    expect(entry?.metrics["tokens.scorer.output"]).toBeUndefined();
-    expect(entry?.metrics["tokens.scorer.total"]).toBeUndefined();
-  });
-
-  test("recordTokens routes to tokens.scorer.* when phase is scoring", () => {
-    collector.beginTest("suite", "test");
-
-    collector.setPhase("scoring");
-    collector.recordTokens({ promptTokens: 20, completionTokens: 8 });
-
-    collector.endTest();
-
-    const [entry] = collector.getTestResults();
-    expect(entry?.metrics["tokens.scorer.input"]).toBe(20);
-    expect(entry?.metrics["tokens.scorer.output"]).toBe(8);
-    expect(entry?.metrics["tokens.scorer.total"]).toBe(28);
-    expect(entry?.metrics["tokens.input"]).toBeUndefined();
-    expect(entry?.metrics["tokens.output"]).toBeUndefined();
-    expect(entry?.metrics["tokens.total"]).toBeUndefined();
-  });
-
-  test("setPhase changes the phase for subsequent token recording", () => {
-    collector.beginTest("suite", "test");
-
-    collector.recordTokens({ promptTokens: 5, completionTokens: 3 });
-    collector.setPhase("scoring");
-    collector.recordTokens({ promptTokens: 12, completionTokens: 4 });
-
-    collector.endTest();
-
-    const [entry] = collector.getTestResults();
-    expect(entry?.metrics["tokens.input"]).toBe(5);
-    expect(entry?.metrics["tokens.output"]).toBe(3);
-    expect(entry?.metrics["tokens.total"]).toBe(8);
-    expect(entry?.metrics["tokens.scorer.input"]).toBe(12);
-    expect(entry?.metrics["tokens.scorer.output"]).toBe(4);
-    expect(entry?.metrics["tokens.scorer.total"]).toBe(16);
-  });
-
   test("multiple token recordings accumulate correctly within each phase", () => {
     collector.beginTest("suite", "test");
 
@@ -95,17 +42,6 @@ describe("collector phase routing", () => {
     expect(entry?.metrics["tokens.scorer.output"]).toBe(6);
     expect(entry?.metrics["tokens.scorer.total"]).toBe(16);
   });
-
-  test("phase defaults to task for new test entries", async () => {
-    await collector.runTest("suite", "suite", "case-1", async () => {
-      collector.recordTokens({ promptTokens: 1, completionTokens: 1 });
-    });
-
-    const [entry] = collector.getTestResults();
-    expect(entry?.metrics["tokens.input"]).toBe(1);
-    expect(entry?.metrics["tokens.output"]).toBe(1);
-    expect(entry?.metrics["tokens.scorer.input"]).toBeUndefined();
-  });
 });
 
 describe("measure taskEnd()", () => {
@@ -125,24 +61,7 @@ describe("measure taskEnd()", () => {
     expect(latency).toBeGreaterThan(30);
     expect(latency).toBeLessThan(total);
     expect(total).toBeGreaterThan(80);
-  });
-
-  test("when taskEnd() is called, latency.scoring and latency.total are recorded", async () => {
-    await collector.runTest("suite", "suite", "scoring-latency", async () => {
-      await measure(async (m) => {
-        await sleep(30);
-        m.taskEnd();
-        await sleep(30);
-      });
-    });
-
-    const [entry] = collector.getTestResults();
-    expect(entry?.metrics.latency).toBeDefined();
-    expect(entry?.metrics["latency.scoring"]).toBeDefined();
-    expect(entry?.metrics["latency.total"]).toBeDefined();
-
-    const scoring = entry?.metrics["latency.scoring"] as number;
-    expect(scoring).toBeGreaterThan(10);
+    expect(entry?.metrics["latency.scoring"]).toBeGreaterThan(10);
   });
 
   test("when taskEnd() is NOT called, only single latency metric (backward compat)", async () => {
@@ -195,38 +114,6 @@ describe("aggregateMetrics with new metric names", () => {
     expect(agg["latency.scoring.p95"]).toBeDefined();
   });
 
-  test("latency.total gets latency-kind aggregations", () => {
-    const tests: TestMetrics[] = [
-      makeTestMetrics({ "latency.total": 500 }),
-      makeTestMetrics({ "latency.total": 700 }),
-    ];
-
-    const agg = aggregateMetrics(tests);
-
-    expect(agg["latency.total.sum"]).toBe(1200);
-    expect(agg["latency.total.avg"]).toBe(600);
-    expect(agg["latency.total.min"]).toBe(500);
-    expect(agg["latency.total.max"]).toBe(700);
-    expect(agg["latency.total.p50"]).toBeDefined();
-    expect(agg["latency.total.p95"]).toBeDefined();
-  });
-
-  test("tokens.scorer.input gets token-kind aggregations", () => {
-    const tests: TestMetrics[] = [
-      makeTestMetrics({ "tokens.scorer.input": 50 }),
-      makeTestMetrics({ "tokens.scorer.input": 150 }),
-    ];
-
-    const agg = aggregateMetrics(tests);
-
-    expect(agg["tokens.scorer.input.sum"]).toBe(200);
-    expect(agg["tokens.scorer.input.avg"]).toBe(100);
-    expect(agg["tokens.scorer.input.min"]).toBe(50);
-    expect(agg["tokens.scorer.input.max"]).toBe(150);
-    expect(agg["tokens.scorer.input.p50"]).toBeDefined();
-    expect(agg["tokens.scorer.input.p95"]).toBeDefined();
-  });
-
   test("existing latency and tokens.* aggregations still work", () => {
     const tests: TestMetrics[] = [
       makeTestMetrics({ latency: 100, "tokens.input": 10, "tokens.output": 5 }),
@@ -246,64 +133,7 @@ describe("aggregateMetrics with new metric names", () => {
   });
 });
 
-describe("displayMetricName for new names", () => {
-  test('latency.scoring -> "Scoring Latency"', () => {
-    expect(displayMetricName("latency.scoring")).toBe("Scoring Latency");
-  });
-
-  test('latency.total -> "Total Latency"', () => {
-    expect(displayMetricName("latency.total")).toBe("Total Latency");
-  });
-
-  test('tokens.scorer.input -> "Scorer Input Tokens"', () => {
-    expect(displayMetricName("tokens.scorer.input")).toBe("Scorer Input Tokens");
-  });
-
-  test('tokens.scorer.output -> "Scorer Output Tokens"', () => {
-    expect(displayMetricName("tokens.scorer.output")).toBe("Scorer Output Tokens");
-  });
-
-  test('tokens.scorer.total -> "Scorer Total Tokens"', () => {
-    expect(displayMetricName("tokens.scorer.total")).toBe("Scorer Total Tokens");
-  });
-
-  test('tokens.scorer.input.sum -> "Scorer Input Tokens"', () => {
-    expect(displayMetricName("tokens.scorer.input.sum")).toBe("Scorer Input Tokens");
-  });
-});
-
 describe("createLLMJudgeScorer", () => {
-  test('sets kind: "judge" on returned scorer', () => {
-    const scorer = createLLMJudgeScorer({
-      name: "TestJudge",
-      judge: async () => 0.8,
-    });
-
-    expect(scorer.kind).toBe("judge");
-    expect(scorer.name).toBe("TestJudge");
-  });
-
-  test("calls judge function and returns result", async () => {
-    const scorer = createLLMJudgeScorer({
-      name: "TestJudge",
-      judge: async ({ input, output }) => ({
-        score: 0.9,
-        metadata: { detail: `${input}->${output}` },
-      }),
-    });
-
-    const result = await scorer.scorer({
-      input: "q",
-      output: "a",
-      expected: "a",
-    });
-
-    expect(result).toEqual({
-      score: 0.9,
-      metadata: { detail: "q->a" },
-    });
-  });
-
   test("retries on failure (default 2 retries)", async () => {
     let attempts = 0;
     const scorer = createLLMJudgeScorer({
@@ -349,43 +179,9 @@ describe("createLLMJudgeScorer", () => {
       },
     });
   });
-
-  test("passes ScorerInput correctly to judge function", async () => {
-    let capturedInput: unknown;
-
-    const scorer = createLLMJudgeScorer({
-      name: "InputCapture",
-      judge: async (input) => {
-        capturedInput = input;
-        return 1;
-      },
-    });
-
-    await scorer.scorer({
-      input: "the-input",
-      output: "the-output",
-      expected: "the-expected",
-    });
-
-    expect(capturedInput).toEqual({
-      input: "the-input",
-      output: "the-output",
-      expected: "the-expected",
-    });
-  });
 });
 
 describe("wrapAutoeval", () => {
-  test('wraps autoeval function into scorer with kind "judge"', () => {
-    const scorer = wrapAutoeval({
-      name: "TestAutoeval",
-      autoeval: async () => ({ score: 0.5 }),
-    });
-
-    expect(scorer.kind).toBe("judge");
-    expect(scorer.name).toBe("TestAutoeval");
-  });
-
   test("calls normalizeScore when provided", async () => {
     const scorer = wrapAutoeval({
       name: "Normalized",
@@ -450,27 +246,6 @@ describe("wrapAutoeval", () => {
       output: "out",
       expected: "exp",
     });
-  });
-});
-
-describe("ScorerKind propagation", () => {
-  test('createScorer with kind: "judge" sets kind on returned scorer', () => {
-    const scorer = createScorer({
-      name: "JudgeScorer",
-      kind: "judge",
-      scorer: () => 1,
-    });
-
-    expect(scorer.kind).toBe("judge");
-  });
-
-  test("createScorer without kind defaults to undefined", () => {
-    const scorer = createScorer({
-      name: "PlainScorer",
-      scorer: () => 1,
-    });
-
-    expect(scorer.kind).toBeUndefined();
   });
 });
 

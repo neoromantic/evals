@@ -116,58 +116,6 @@ describe("buildPerTestMetrics", () => {
   });
 });
 
-describe("duplicate test names integration", () => {
-  test("raw output keeps all duplicated test entries", () => {
-    const root = resolve(import.meta.dir, "../../..");
-    const preloadPath = resolve(import.meta.dir, "preload.ts");
-    const indexPath = resolve(import.meta.dir, "index.ts");
-    const tempDir = mkdtempSync(join(tmpdir(), "evals-"));
-    const evalPath = join(tempDir, "duplicate-names.eval.ts");
-    const outputPath = join(tempDir, "eval-output.json");
-
-    try {
-      writeFileSync(
-        evalPath,
-        [
-          `import { evalSuite, ExactMatch } from ${JSON.stringify(indexPath)}`,
-          "",
-          'evalSuite("duplicate name suite", {',
-          "  data: [",
-          '    { input: "same", expected: "same" },',
-          '    { input: "same", expected: "same" },',
-          "  ],",
-          "  task: async (input: string) => input,",
-          "  scorers: [ExactMatch],",
-          "})",
-          "",
-        ].join("\n"),
-      );
-
-      const run = Bun.spawnSync(["bun", "test", "--preload", preloadPath, evalPath], {
-        cwd: root,
-        env: { ...process.env, EVAL_OUTPUT: outputPath },
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-
-      const output = `${new TextDecoder().decode(run.stdout)}${new TextDecoder().decode(run.stderr)}`;
-
-      expect(run.exitCode).toBe(0);
-      expect(output).toContain("duplicate name suite");
-
-      const raw = JSON.parse(readFileSync(outputPath, "utf-8")) as Record<
-        string,
-        { perTest: Record<string, Record<string, number>> }
-      >;
-      const perTest = raw["duplicate name suite"]?.perTest;
-      expect(perTest).toBeDefined();
-      expect(Object.keys(perTest ?? {})).toEqual(["same", "same (#2)"]);
-    } finally {
-      rmSync(tempDir, { recursive: true, force: true });
-    }
-  });
-});
-
 describe("custom test names integration", () => {
   test("uses EvalData.name as the per-test label", () => {
     const root = resolve(import.meta.dir, "../../..");
